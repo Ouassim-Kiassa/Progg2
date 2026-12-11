@@ -35,6 +35,8 @@ class Association {
   // The owned garden; throws std::runtime_error if there is none.
   Garden& owned_garden();
   const Garden& owned_garden() const;
+  // Aufgabe 2: total reserve of the owned garden's distinct plots.
+  int water_supply() const;
 
   std::string name;
   std::unique_ptr<Garden> garden;

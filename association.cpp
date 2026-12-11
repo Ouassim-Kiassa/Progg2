@@ -1,30 +1,16 @@
 #include "association.h"
 
 #include "garden.h"
+#include "gardener.h"
+#include "plot.h"
 
+#include <map>
+#include <memory>
 #include <ostream>
-#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
-
-namespace {
-// Sum of the reserves of all plots of the garden's gardeners. A plot shared
-// by several gardeners of this garden is counted only once.
-long long water_supply(const Garden& garden) {
-  std::set<unsigned> counted_plots;
-  long long supply = 0;
-  for (const auto& gardener_entry : garden.get_gardeners()) {
-    for (const auto& plot_entry : gardener_entry.second->get_plots()) {
-      if (counted_plots.insert(plot_entry.first).second) {
-        supply += plot_entry.second->get_reserve();
-      }
-    }
-  }
-  return supply;
-}
-}  // namespace
 
 Association::Association(std::string name) {
   if (name.empty()) {
@@ -69,31 +55,52 @@ bool Association::remove_gardener(unsigned id) {
 
 bool Association::swap_gardens(
     const std::vector<std::shared_ptr<Association>>& associations) {
-  std::shared_ptr<Association> smallest;
-  std::shared_ptr<Association> largest;
-  long long smallest_supply = 0;
-  long long largest_supply = 0;
-  for (const auto& association : associations) {
+  // The two picks share ownership with the vector's entries. Only a
+  // strictly smaller or larger supply replaces a pick, so ties keep the
+  // first association.
+  std::shared_ptr<Association> driest;
+  std::shared_ptr<Association> wettest;
+  int lowest_supply = 0;
+  int highest_supply = 0;
+  for (const std::shared_ptr<Association>& association : associations) {
     if (!association || !association->garden) {
       continue;  // Null pointers and associations without a garden.
     }
-    const long long supply = water_supply(*association->garden);
-    // Strict comparisons keep the first matching association on ties.
-    if (!smallest || supply < smallest_supply) {
-      smallest = association;
-      smallest_supply = supply;
+    const int supply = association->water_supply();
+    if (!driest || supply < lowest_supply) {
+      driest = association;
+      lowest_supply = supply;
     }
-    if (!largest || supply > largest_supply) {
-      largest = association;
-      largest_supply = supply;
+    if (!wettest || supply > highest_supply) {
+      wettest = association;
+      highest_supply = supply;
     }
   }
-  if (!smallest || smallest == largest) {
+  if (!driest || driest == wettest) {
     return false;  // No suitable association, or both picks are the same.
   }
-  // The same Garden objects change owners; nothing is copied.
-  smallest->garden.swap(largest->garden);
+  // Exchange exclusive ownership with std::move: the Garden objects, with
+  // their gardeners and plots, change owners without being copied.
+  std::unique_ptr<Garden> driest_garden = std::move(driest->garden);
+  driest->garden = std::move(wettest->garden);
+  wettest->garden = std::move(driest_garden);
   return true;
+}
+
+int Association::water_supply() const {
+  // Merge every gardener's plot map into one map keyed by plot ID. A plot
+  // shared by several gardeners of this garden has a single ID, so it is
+  // stored, and counted, only once.
+  std::map<unsigned, std::shared_ptr<Plot>> plots;
+  for (const auto& gardener : owned_garden().get_gardeners()) {
+    const auto& gardener_plots = gardener.second->get_plots();
+    plots.insert(gardener_plots.begin(), gardener_plots.end());
+  }
+  int supply = 0;
+  for (const auto& plot : plots) {
+    supply += plot.second->get_reserve();
+  }
+  return supply;
 }
 
 Garden& Association::owned_garden() {
