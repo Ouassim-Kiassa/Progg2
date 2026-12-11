@@ -9,6 +9,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 class Association {
  public:
@@ -21,6 +22,11 @@ class Association {
                            int capacity, int reserve,
                            Plot_Type type = Plot_Type::OPEN, int overhead = 0);
   bool remove_gardener(unsigned id);
+
+  // Aufgabe 2: swaps the gardens of the associations with the smallest and
+  // the largest water supply.
+  static bool swap_gardens(
+      const std::vector<std::shared_ptr<Association>>& associations);
 
   friend std::ostream& operator<<(std::ostream& out,
                                   const Association& association);

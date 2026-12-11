@@ -33,3 +33,5 @@
 
 # Test binary built from main.cpp
 garden_tests
+# Test binary built from tests/extra_tasks_test.cpp
+extra_tasks_tests

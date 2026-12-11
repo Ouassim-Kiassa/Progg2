@@ -80,4 +80,18 @@ class Greenhouse_Plot : public Plot {
   int overhead;
 };
 
+// Aufgabe 3: an open plot with a per-object watering budget. Only
+// successful watering uses it up; refilling does not restore it.
+class Watering_Limit_Plot : public Open_Plot {
+ public:
+  Watering_Limit_Plot(std::string name, int capacity, int reserve,
+                      std::shared_ptr<Gardener> gardener, int limit);
+
+  int water(int amount) override;
+  std::string additional_output() const override;
+
+ private:
+  int remaining_limit;
+};
+
 #endif

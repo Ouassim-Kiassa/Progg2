@@ -212,3 +212,36 @@ std::string Greenhouse_Plot::additional_output() const {
   return std::string{type_name(Plot_Type::GREENHOUSE)} + ", " +
          std::to_string(overhead);
 }
+
+// ------------------------------------------------- Watering_Limit_Plot
+
+Watering_Limit_Plot::Watering_Limit_Plot(std::string name, int capacity,
+                                         int reserve,
+                                         std::shared_ptr<Gardener> gardener,
+                                         int limit)
+    : Open_Plot{std::move(name), capacity, reserve, std::move(gardener)},
+      remaining_limit{limit} {
+  // Checked after the base class, so a failed construction may consume a
+  // plot ID; the task explicitly allows that for this class.
+  if (limit <= 0) {
+    throw std::runtime_error{"Watering limit must be positive"};
+  }
+}
+
+int Watering_Limit_Plot::water(int amount) {
+  if (amount <= 0) {
+    throw std::runtime_error{"Watering amount must be positive"};
+  }
+  if (amount > remaining_limit) {
+    throw std::runtime_error{"Watering amount exceeds the remaining limit"};
+  }
+  // Throws without changing anything if the reserve is insufficient, so the
+  // limit is only used up after the parent's watering has succeeded.
+  const int new_reserve = Open_Plot::water(amount);
+  remaining_limit -= amount;
+  return new_reserve;
+}
+
+std::string Watering_Limit_Plot::additional_output() const {
+  return "Watering Limit, " + std::to_string(remaining_limit);
+}
